@@ -1,6 +1,6 @@
-**Exercice : Échange TCP entre un PC et un Serveur**
+# Exercice : Échange TCP entre un PC et un Serveur**
 
-**Énoncé**
+## Énoncé**
 
 Un PC (client, adresse **192.168.1.10**, port **49152**) communique avec un serveur Web (adresse **10.0.0.5**, port **80**). Le tableau ci-dessous représente la capture des segments échangés. Certaines valeurs ont été effacées (notées **?**).
 
