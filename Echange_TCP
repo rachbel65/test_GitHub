@@ -1,0 +1,119 @@
+**Exercice : Échange TCP entre un PC et un Serveur**
+
+**Énoncé**
+
+Un PC (client, adresse **192.168.1.10**, port **49152**) communique avec un serveur Web (adresse **10.0.0.5**, port **80**). Le tableau ci-dessous représente la capture des segments échangés. Certaines valeurs ont été effacées (notées **?**).
+
+**Données connues :**
+
+- ISN (numéro de séquence initial) du PC : **1000**
+- ISN du serveur : **5000**
+- Le PC envoie une requête HTTP GET de **200 octets**
+- Le serveur répond par **2 segments** de données de **1000 octets** chacun
+- Le MSS est de 1000 octets
+
+**Tableau à compléter**
+
+| **N°** | **Sens** | **Flags** | **Seq** | **ACK** | **Données (octets)** |
+| --- | --- | --- | --- | --- | --- |
+| 1   | PC → Serveur | SYN | 1000 | –   | 0   |
+| 2   | Serveur → PC | SYN, ACK | **(a)** | **(b)** | 0   |
+| 3   | PC → Serveur | ACK | **(c)** | **(d)** | 0   |
+| 4   | PC → Serveur | PSH, ACK | **(e)** | **(f)** | 200 |
+| 5   | Serveur → PC | ACK | **(g)** | **(h)** | 0   |
+| 6   | Serveur → PC | ACK | **(i)** | **(j)** | 1000 |
+| 7   | Serveur → PC | PSH, ACK | **(k)** | **(l)** | 1000 |
+| 8   | PC → Serveur | ACK | **(m)** | **(n)** | 0   |
+| 9   | PC → Serveur | FIN, ACK | **(o)** | **(p)** | 0   |
+| 10  | Serveur → PC | ACK | **(q)** | **(r)** | 0   |
+| 11  | Serveur → PC | FIN, ACK | **(s)** | **(t)** | 0   |
+| 12  | PC → Serveur | ACK | **(u)** | **(v)** | 0   |
+
+_(Hypothèse : le PC ferme la connexion en premier après réception de la réponse.)_
+
+**Questions**
+
+**Partie A : Établissement de la connexion**
+
+1.  Complétez les lignes 2 et 3 (a, b, c, d).
+2.  Comment appelle-t-on ce mécanisme ? Pourquoi le segment SYN consomme-t-il un numéro de séquence ?
+
+**Partie B : Transfert de données**  
+3\. Complétez les lignes 4 à 8 (e à n).  
+4\. Quelle règle permet de calculer le numéro d’ACK à partir du numéro de séquence reçu ?  
+5\. Quel est le rôle du flag PSH ?
+
+**Partie C : Fermeture de la connexion**  
+6\. Complétez les lignes 9 à 12 (o à v).  
+7\. Pourquoi la fermeture nécessite-t-elle 4 segments alors que l’ouverture n’en nécessite que 3 ?
+
+**Partie D : Questions de réflexion**  
+8\. Si le segment n°6 est perdu, quel numéro d’ACK le PC enverra-t-il en recevant le segment n°7 ? Que va-t-il se passer ?  
+9\. Calculez le nombre total d’octets de données envoyés par le PC et par le serveur.
+
+## **Corrigé**
+
+### Partie A : Établissement (Three-Way Handshake)
+
+| **Lettre** | **Valeur** | **Justification** |
+| --- | --- | --- |
+| (a) | **5000** | ISN du serveur |
+| (b) | **1001** | ISN du client + 1 (le SYN compte pour 1) |
+| (c) | **1001** | Le SYN a consommé le n° 1000, donc prochain = 1001 |
+| (d) | **5001** | ISN du serveur + 1 |
+
+**Réponse 2 :** C’est le Three-Way Handshake (poignée de main en trois temps). Le SYN consomme un numéro de séquence pour pouvoir être acquitté de façon fiable (comme s’il portait 1 octet virtuel).
+
+### Partie B : Transfert de données
+
+| **Lettre** | **Valeur** | **Justification** |
+| --- | --- | --- |
+| (e) | **1001** | Seq = dernier ACK reçu... prochain octet à envoyer |
+| (f) | **5001** | Prochain octet attendu du serveur |
+| (g) | **5001** | Le serveur n’a encore rien envoyé (ACK pur : pas de consommation) |
+| (h) | **1201** | 1001 + 200 octets reçus |
+| (i) | **5001** | Premier octet de données du serveur |
+| (j) | **1201** | Toujours le prochain octet attendu du client |
+| (k) | **6001** | 5001 + 1000 |
+| (l) | **1201** | Inchangé (le PC n’a rien envoyé de nouveau) |
+| (m) | **1201** | Le PC n’a envoyé aucune donnée supplémentaire |
+| (n) | **7001** | 6001 + 1000 : acquitte les 2 segments |
+
+**Réponse 4 :** ACK = Seq reçu + nombre d'octets de données reçus (+1 pour SYN ou FIN). L’ACK indique le **prochain octet attendu**.
+
+**Réponse 5 :** PSH demande à l’émetteur de transmettre immédiatement les données à l’application, sans attendre que le tampon se remplisse.
+
+### Partie C : Fermeture
+
+| **Lettre** | **Valeur** | **Justification** |
+| --- | --- | --- |
+| (o) | **1201** | Prochain octet à envoyer par le PC |
+| (p) | **7001** | Prochain octet attendu du serveur |
+| (q) | **7001** | Le serveur n’a rien envoyé de plus |
+| (r) | **1202** | Le FIN consomme 1 numéro : 1201 + 1 |
+| (s) | **7001** | Seq du serveur inchangé |
+| (t) | **1202** | Inchangé |
+| (u) | **1202** | Le PC a envoyé son FIN (n° 1201), prochain = 1202 |
+| (v) | **7002** | Le FIN du serveur consomme 1 numéro : 7001 + 1 |
+
+**Réponse 7 :** TCP est full-duplex : chaque sens de communication se ferme indépendamment. Chaque côté envoie son propre FIN et reçoit son propre ACK. Le serveur peut continuer à envoyer des données après avoir reçu le FIN du client (half-close), d’où la séparation possible du ACK et du FIN.
+
+### Partie D : Réflexion
+
+**Réponse 8 :** Le PC reçoit le segment 7 (Seq = 6001) alors qu’il attend Seq = 5001. Il détecte un trou et renvoie un **ACK = 5001** (ACK dupliqué). Le serveur, soit après 3 ACK dupliqués (fast retransmit), soit à l’expiration du timer RTO, retransmet le segment perdu (Seq = 5001).
+
+**Réponse 9 :**
+
+- Octets envoyés par le PC : **200**
+- Octets envoyés par le serveur : 1000 + 1000 = **2000**
+
+### Aide-mémoire pour l’étudiant
+
+| **Événement** | **Effet sur le n° de séquence** |
+| --- | --- |
+| Envoi de **n octets** de données | Seq suivant = Seq + n |
+| Envoi d’un **SYN** | Seq suivant = Seq + 1 |
+| Envoi d’un **FIN** | Seq suivant = Seq + 1 |
+| Envoi d’un **ACK pur** (sans données) | Seq suivant = Seq (inchangé) |
+
+**Formule :** ACK émis = Seq reçu + longueur des données reçues (ou +1 si SYN/FIN)
